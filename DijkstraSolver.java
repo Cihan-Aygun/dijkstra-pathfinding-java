@@ -29,6 +29,15 @@ public class DijkstraSolver {
 
     public JourneyResult findShortestPath(Graph graph, int startId, int endId, int criteria) {
        
+        if (graph.getStop(startId) == null || graph.getStop(endId) == null) {
+            throw new IllegalArgumentException("Unknown stop");
+        }
+        if (criteria != 1 && criteria != 2) throw new IllegalArgumentException("Unknown criteria");
+        if (startId == endId) {
+            JourneyResult result = new JourneyResult();
+            result.path.add(graph.getStop(startId));
+            return result;
+        }
         Map<Integer, Integer> dist = new HashMap<>();
         Map<Integer, Integer> parent = new HashMap<>(); // Yolu geri bulmak için
         Map<Integer, Integer> lineUsedToReach = new HashMap<>(); // O durağa hangi hatla geldik
@@ -60,7 +69,7 @@ public class DijkstraSolver {
                 
                 int weight = (criteria == 1) ? 1 : edge.getWeight();
                 
-                int newDist = dist.getOrDefault(u, Integer.MAX_VALUE) + weight;
+                int newDist = Math.addExact(dist.get(u), weight);
                 int oldDist = dist.getOrDefault(v, Integer.MAX_VALUE);
 
                 

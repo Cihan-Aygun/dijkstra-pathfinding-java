@@ -13,8 +13,8 @@ public class Graph {
     }
 
     public void addEdge(int fromId, int toId, int distance, int lineId) {
-        if (!adjList.containsKey(fromId)) {
-            adjList.put(fromId, new ArrayList<>());
+        if (!stops.containsKey(fromId) || !stops.containsKey(toId) || distance < 0) {
+            throw new IllegalArgumentException("Invalid edge or unknown stop");
         }
         adjList.get(fromId).add(new Edge(toId, distance, lineId));
     }

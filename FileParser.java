@@ -1,85 +1,54 @@
 import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
 import java.util.*;
 
 public class FileParser {
+    public Graph createGraphFromFiles() { return createGraphFromFiles(Path.of(".")); }
 
-    public Graph createGraphFromFiles() {
+    private List<String[]> rows(Path path) throws IOException {
+        List<String[]> result = new ArrayList<>();
+        List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
+        if (lines.isEmpty()) throw new IllegalArgumentException("Empty file: " + path);
+        for (String line : lines.subList(1, lines.size())) {
+            if (!line.isBlank()) result.add(line.split(";", -1));
+        }
+        return result;
+    }
+
+    public Graph createGraphFromFiles(Path folder) {
         Graph graph = new Graph();
-        System.out.println("Loading Adana Bus Network...");
-
         try {
-            
-            BufferedReader stopReader = new BufferedReader(new FileReader("Stop.txt"));
-            stopReader.readLine(); 
-            String line;
-            while ((line = stopReader.readLine()) != null) {
-                String[] parts = line.split(";");
-                int id = Integer.parseInt(parts[0]);
-                String name = parts[1].trim();
-                double x = Double.parseDouble(parts[2].replace(",", "."));
-                double y = Double.parseDouble(parts[3].replace(",", "."));
-                graph.addStop(new Stop(id, name, x, y));
+            for (String[] p : rows(folder.resolve("Stop.txt")))
+                graph.addStop(new Stop(Integer.parseInt(p[0]), p[1].trim(), Double.parseDouble(p[2].replace(',', '.')), Double.parseDouble(p[3].replace(',', '.'))));
+            for (String[] p : rows(folder.resolve("Line.txt"))) graph.addLineName(Integer.parseInt(p[0]), p[1].trim());
+            Map<String, Integer> distances = new HashMap<>();
+            for (String[] p : rows(folder.resolve("Distance.txt"))) {
+                int value = Integer.parseInt(p[2]);
+                if (value <= 0) throw new IllegalArgumentException("Distance must be positive");
+                distances.put(p[0] + "-" + p[1], value);
             }
-            stopReader.close();
-
-            
-            BufferedReader lineReader = new BufferedReader(new FileReader("Line.txt"));
-            lineReader.readLine(); 
-            while ((line = lineReader.readLine()) != null) {
-                String[] parts = line.split(";");
-                int id = Integer.parseInt(parts[0]);      
-                String visibleNo = parts[1].trim();     
-                graph.addLineName(id, visibleNo);
-            }
-            lineReader.close();
-
-           
-            Map<String, Integer> distanceMap = new HashMap<>();
-            BufferedReader distReader = new BufferedReader(new FileReader("Distance.txt"));
-            distReader.readLine(); 
-            while ((line = distReader.readLine()) != null) {
-                String[] parts = line.split(";");
-                distanceMap.put(parts[0] + "-" + parts[1], Integer.parseInt(parts[2]));
-            }
-            distReader.close();
-
-           
-            BufferedReader tripReader = new BufferedReader(new FileReader("Trip.txt"));
-            tripReader.readLine();
-            
-            Integer prevStopId = null;
-            String prevLineKey = "";
-
-            while ((line = tripReader.readLine()) != null) {
-                String[] parts = line.split(";");
-                int lineId = Integer.parseInt(parts[0]);
-                int direction = Integer.parseInt(parts[1]);
-                int order = Integer.parseInt(parts[2]);
-                int currentStopId = Integer.parseInt(parts[3]);
-
-                String currentLineKey = lineId + "-" + direction;
-
-                if (order == 1 || !currentLineKey.equals(prevLineKey)) {
-                    prevStopId = currentStopId;
-                    prevLineKey = currentLineKey;
-                    continue;
+            List<String[]> trips = rows(folder.resolve("Trip.txt"));
+            trips.sort(Comparator.comparingInt((String[] p) -> Integer.parseInt(p[0]))
+                    .thenComparingInt(p -> Integer.parseInt(p[1])).thenComparingInt(p -> Integer.parseInt(p[2])));
+            Integer previous = null;
+            String previousLine = "";
+            for (String[] p : trips) {
+                int line = Integer.parseInt(p[0]), stop = Integer.parseInt(p[3]);
+                String key = line + "-" + p[1];
+                if (previous != null && key.equals(previousLine)) {
+                    Integer distance = distances.get(previous + "-" + stop);
+                    if (distance == null) distance = distances.get(stop + "-" + previous);
+                    if (distance == null) throw new IllegalArgumentException("Missing distance: " + previous + " -> " + stop);
+                    graph.addEdge(previous, stop, distance, line);
                 }
-
-                if (prevStopId != null) {
-                    String key = prevStopId + "-" + currentStopId;
-                    int dist = distanceMap.getOrDefault(key, 0);
-                   
-                    if (dist == 0) dist = distanceMap.getOrDefault(currentStopId + "-" + prevStopId, 0);
-
-                    graph.addEdge(prevStopId, currentStopId, dist, lineId);
-                }
-                prevStopId = currentStopId;
-                prevLineKey = currentLineKey;
+                previous = stop;
+                previousLine = key;
             }
-            tripReader.close();
-
         } catch (IOException e) {
-            System.out.println("Error reading files: " + e.getMessage());
+            throw new UncheckedIOException("Network files could not be read", e);
+        } catch (IndexOutOfBoundsException | NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid network data", e);
         }
         return graph;
     }

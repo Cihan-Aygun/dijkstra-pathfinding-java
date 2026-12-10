@@ -1,19 +1,26 @@
-# Adana Journey Planner (Dijkstra's Algorithm)
+# Adana Rota Planlama — Java
 
-An intelligent pathfinding application that calculates the most efficient bus routes in Adana using custom-built graph structures.
+Durakları graf üzerinde tutup Dijkstra ile rota bulan bir algoritma çalışması. İki seçenek var: en az durak geçişi veya en kısa mesafe. Aktarma sayısı sonuçta gösterilir; ayrıca optimize edilmez.
 
-## 🚀 Key Features
-- [cite_start]**Graph Implementation:** Built a **Directed Weighted Graph** using an **Adjacency List** for memory efficiency[cite: 13, 14, 15].
-- [cite_start]**Custom Dijkstra:** Implemented Dijkstra's algorithm from scratch without external libraries[cite: 18].
-- [cite_start]**Dual Criteria Optimization:** 1. **Fewest Stops:** Uses BFS logic within Dijkstra by setting uniform weights[cite: 22].
-  2. [cite_start]**Shortest Distance:** Uses actual meter-based distances for precision[cite: 23].
+## Çalıştırma
 
-## 🛠 Tech Stack
-- **Language:** Java
-- [cite_start]**Data Structures:** HashMap (for Stop mapping), PriorityQueue (for node exploration), Adjacency List[cite: 11, 15, 19].
-- [cite_start]**File I/O:** BufferedReader for efficient parsing of transit data[cite: 9].
+Java 17+ ile proje klasöründe:
 
-## 📈 Technical Insight
-The core of the project involves parsing spatial data and representing it as a network. To ensure optimal performance, I utilized a `PriorityQueue` to maintain a $O((V + E) \log V)$ time complexity, where $V$ is the number of stops and $E$ is the number of bus lines.
-## 📊 Example Output
-![Adana Journey Planner Output](output_example.png)
+```sh
+mkdir -p build
+javac -d build *.java tests/*.java
+java -cp build StudentTests
+java -cp build Main
+```
+
+`Stop.txt`, `Line.txt`, `Trip.txt` ve `Distance.txt` aynı klasörde olmalı. Program başlangıç ve varış durak kimliklerini, sonra ölçütü sorar.
+
+## Kısa notlar
+
+Graf komşuluk listesiyle, arama `PriorityQueue` ile yazıldı. Başlangıç ve varış aynıysa tek duraklı, sıfır mesafeli sonuç döner. Bilinmeyen duraklar ve eksik mesafeler açık hata verir; eksik mesafe sıfır sayılmaz. Sefer kayıtları hat/yön/sıra bilgisine göre sıralanır.
+
+Testler aynı durak, bulunamayan rota, iki ölçüt, eksik mesafe ve sırasız veri durumlarını kapsar. GitHub Actions aynı komutları Java 17 ile çalıştırır.
+
+Depodaki ekran görüntüsü: [örnek çıktı](Ekran%20g%C3%B6r%C3%BCnt%C3%BCs%C3%BC%202026-02-10%20125753.png).
+
+Bu veriyle algoritma denemesi yapılabilir; güncel otobüs saatleri veya gerçek zamanlı ulaşım hizmeti değildir. Saat, bekleme ve trafik hesaba katılmaz. İleride aktarma maliyeti ve küçük bir harita eklenebilir.
